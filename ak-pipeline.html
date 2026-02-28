@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AK Team Sales Pipeline 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <!-- React + Babel for JSX in browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <!-- Supabase JS client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:#F7F4EE;font-family:"DM Sans",sans-serif;color:#18181B;-webkit-font-smoothing:antialiased}
+    ::-webkit-scrollbar{width:5px;height:6px}
+    ::-webkit-scrollbar-track{background:#F0EBE2}
+    ::-webkit-scrollbar-thumb{background:#B8B2A4;border-radius:4px}
+    ::-webkit-scrollbar-thumb:hover{background:#C4973A}
+    .stage-col{transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease;position:relative;z-index:1;border-radius:6px}
+    .stage-col:hover{transform:scale(1.05) translateY(-6px);box-shadow:0 24px 64px rgba(0,0,0,.16),0 4px 16px rgba(0,0,0,.08);z-index:20}
+    .stage-col:hover .col-header{background:#18181B!important}
+    .stage-col:hover .col-title{color:#fff!important}
+    .stage-col:hover .col-vol{color:#C4973A!important}
+    .stage-col:hover .col-badge{background:rgba(255,255,255,.15)!important;color:#fff!important;border-color:rgba(255,255,255,.25)!important}
+    .stage-col:hover .col-empty{border-color:#C4973A!important;color:#C4973A!important}
+    .deal-card{transition:transform .22s cubic-bezier(.34,1.4,.64,1),box-shadow .22s ease,background .18s ease}
+    .deal-card:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 12px 36px rgba(0,0,0,.14)}
+    .deal-card:hover .deal-client{color:#8B6A14!important}
+    .deal-card:hover .deal-amount{color:#18181B!important}
+    .nav-btn{transition:all .18s ease;position:relative;overflow:hidden}
+    .nav-btn::after{content:"";position:absolute;inset:0;background:rgba(196,151,58,.1);opacity:0;transition:opacity .18s}
+    .nav-btn:hover::after{opacity:1}
+    .btn-primary{transition:transform .16s ease,box-shadow .16s ease}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(196,151,58,.4)}
+    .btn-primary:active{transform:translateY(0)}
+    .field-input:focus{border-color:#C4973A!important;outline:none;box-shadow:0 0 0 3px rgba(196,151,58,.14)!important}
+    .perf-bar{transition:width 1.1s cubic-bezier(.4,0,.2,1)}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    .fade-up{animation:fadeUp .4s cubic-bezier(.4,0,.2,1) forwards}
+    .stage-col:nth-child(1){animation:fadeUp .4s .00s ease both}
+    .stage-col:nth-child(2){animation:fadeUp .4s .06s ease both}
+    .stage-col:nth-child(3){animation:fadeUp .4s .12s ease both}
+    .stage-col:nth-child(4){animation:fadeUp .4s .18s ease both}
+    .stage-col:nth-child(5){animation:fadeUp .4s .24s ease both}
+    .stage-col:nth-child(6){animation:fadeUp .4s .30s ease both}
+    .stage-col:nth-child(7){animation:fadeUp .4s .36s ease both}
+    .stage-col:nth-child(8){animation:fadeUp .4s .42s ease both}
+    .stage-col:nth-child(9){animation:fadeUp .4s .48s ease both}
+    @keyframes pulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.1);opacity:1}}
+    .empty-icon{animation:pulse 3s ease-in-out infinite}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .spinner{animation:spin .7s linear infinite}
+    .sync-dot{width:7px;height:7px;border-radius:50%;background:#C4973A;animation:pulse 1.5s ease-in-out infinite}
+    @media print{.no-print{display:none!important}@page{margin:12mm;size:landscape}body{background:white}}
+    select{appearance:none}
+    .toast{position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 20px;border-radius:5px;font-family:"DM Sans",sans-serif;font-size:12px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.15);animation:fadeUp .3s ease;pointer-events:none}
+    .toast-success{background:#2E7A4F;color:#fff}
+    .toast-error{background:#C0392B;color:#fff}
+    .toast-info{background:#18181B;color:#fff}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // ⚙️  CONFIGURATION — paste your Supabase credentials here
+    // ═══════════════════════════════════════════════════════════════════════
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";      // e.g. https://xxxx.supabase.co
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY"; // your anon/public key
+
+    // Initialise Supabase client (lazy — only connects when credentials set)
+    let sb = null;
+    const getDB = () => {
+      if (!sb && SUPABASE_URL !== "YOUR_SUPABASE_URL") {
+        sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+      return sb;
+    };
+    const DB_READY = SUPABASE_URL !== "YOUR_SUPABASE_URL";
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🎨  DESIGN TOKENS
+    // ═══════════════════════════════════════════════════════════════════════
+    const LOGO = "data:image/png;base64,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";
+    const SERIF = "'Cormorant Garamond', Georgia, serif";
+    const SANS  = "'DM Sans', 'Helvetica Neue', sans-serif";
+    const MONO  = "'DM Mono', 'Courier New', monospace";
+    const C = {
+      bg:"#F7F4EE", white:"#FFFFFF", gold:"#C4973A", goldLight:"#E8D4A0",
+      goldDark:"#8B6A14", charcoal:"#18181B", dark:"#2A2A2D", mid:"#6B6B70",
+      light:"#B8B2A4", border:"#E2DBD0", cream:"#F0EBE2",
+      green:"#2E7A4F", blue:"#2856A0", red:"#C0392B", orange:"#D4570A",
+    };
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 📋  STATIC DATA
+    // ═══════════════════════════════════════════════════════════════════════
+    const AGENTS = [
+      {id:"anna",     name:"Anna Kahn",          color:"#8B6A14"},
+      {id:"kevin",    name:"Kevin Cahill",        color:"#2856A0"},
+      {id:"jessica",  name:"Jessica Prieto",      color:"#7A2C60"},
+      {id:"kierstin", name:"Kierstin Vermeulen",  color:"#2E7A4F"},
+      {id:"rachel",   name:"Rachel Lieberman",    color:"#7A4A1E"},
+    ];
+    const USERS = [
+      {id:"thiago",   name:"Thiago Olea",         role:"admin", pin:"0000", color:"#4A2C8A"},
+      {id:"anna",     name:"Anna Kahn",            role:"agent", pin:"1234", color:"#8B6A14"},
+      {id:"kevin",    name:"Kevin Cahill",         role:"agent", pin:"2345", color:"#2856A0"},
+      {id:"jessica",  name:"Jessica Prieto",       role:"agent", pin:"3456", color:"#7A2C60"},
+      {id:"kierstin", name:"Kierstin Vermeulen",   role:"agent", pin:"4567", color:"#2E7A4F"},
+      {id:"rachel",   name:"Rachel Lieberman",     role:"agent", pin:"5678", color:"#7A4A1E"},
+    ];
+    const STAGES = [
+      {id:"hot_buyer",    label:"Hot Buyers",               color:"#C4973A"},
+      {id:"analysis",     label:"Analysis In Process",      color:"#2856A0"},
+      {id:"pitch_sent",   label:"Pitch / Analysis Sent",    color:"#7A4A1E"},
+      {id:"new_listing",  label:"Potential New Listings",   color:"#2E7A4F"},
+      {id:"offer_made",   label:"Offer / Negotiations",     color:"#5A6AB0"},
+      {id:"contract",     label:"Contract Signed",          color:"#3A8A5A"},
+      {id:"board_pkg",    label:"Board Package Submitted",  color:"#7A5AB0"},
+      {id:"awaiting_com", label:"Awaiting Commission",      color:"#C4782A"},
+      {id:"closed",       label:"Closed",                   color:"#2E7A4F"},
+    ];
+    const TYPES = ["Sale","Purchase","Rental","Listing"];
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🛠  HELPERS
+    // ═══════════════════════════════════════════════════════════════════════
+    const fmtMoney = n => { const v=Number(n); if(!v) return "TBD"; if(v>=1000000) return "$"+(v/1e6).toFixed(2)+"M"; if(v<50000) return "$"+v.toLocaleString()+"/mo"; return "$"+v.toLocaleString(); };
+    const fmtFull  = n => Number(n)>0 ? "$"+Number(n).toLocaleString() : "TBD";
+    const today    = () => new Date().toISOString().slice(0,10);
+    const nowStr   = () => new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"});
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🔔  TOAST
+    // ═══════════════════════════════════════════════════════════════════════
+    function Toast({msg, type="info", onDone}) {
+      useEffect(() => { const t = setTimeout(onDone, 3000); return () => clearTimeout(t); }, []);
+      return <div className={`toast toast-${type}`}>{msg}</div>;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🖼  SVG ICONS
+    // ═══════════════════════════════════════════════════════════════════════
+    const I = {
+      kanban:   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>,
+      list:     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6" strokeWidth="2.5"/><line x1="3" y1="12" x2="3.01" y2="12" strokeWidth="2.5"/><line x1="3" y1="18" x2="3.01" y2="18" strokeWidth="2.5"/></svg>,
+      chart:    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
+      calendar: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+      plus:     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+      search:   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+      print:    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>,
+      edit:     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+      trash:    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+      close:    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+      logout:   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
+      mail:     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>,
+      shield:   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+      chat:     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+      eye:      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+      eyeOff:   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>,
+      warn:     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+      cloud:    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>,
+      refresh:  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>,
+    };
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 👤  AVATAR
+    // ═══════════════════════════════════════════════════════════════════════
+    const Avatar = ({name, color, size=28}) => (
+      <div style={{width:size,height:size,borderRadius:"50%",background:color,display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*.34,fontWeight:700,color:"#fff",fontFamily:SANS,flexShrink:0,letterSpacing:.3}}>
+        {name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase()}
+      </div>
+    );
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🔐  SUPABASE SETUP SCREEN (shown when credentials not yet entered)
+    // ═══════════════════════════════════════════════════════════════════════
+    function SetupScreen({onDone}) {
+      const [url,  setUrl]  = useState("");
+      const [key,  setKey]  = useState("");
+      const [err,  setErr]  = useState("");
+      const [testing, setTesting] = useState(false);
+
+      const test = async () => {
+        if (!url.startsWith("https://") || !key) { setErr("Please enter both values."); return; }
+        setTesting(true); setErr("");
+        try {
+          const client = supabase.createClient(url.trim(), key.trim());
+          const {error} = await client.from("deals").select("id").limit(1);
+          if (error && error.code !== "PGRST116") throw error;
+          onDone(url.trim(), key.trim());
+        } catch(e) {
+          setErr("Connection failed: " + (e.message || "check your URL and key"));
+          setTesting(false);
+        }
+      };
+
+      const inp = {width:"100%",padding:"11px 14px",border:"1.5px solid #E2DBD0",borderRadius:4,fontSize:12,fontFamily:SANS,color:"#18181B",background:"#fff",marginBottom:14,outline:"none"};
+
+      return (
+        <div style={{minHeight:"100vh",background:"#F7F4EE",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:SANS}}>
+          <div className="fade-up" style={{width:520,background:"#fff",borderRadius:8,boxShadow:"0 24px 60px rgba(0,0,0,.12)",overflow:"hidden"}}>
+            <div style={{background:"#18181B",padding:"28px 36px"}}>
+              <img src={LOGO} alt="AK Team" style={{height:52,filter:"brightness(0) invert(1)",marginBottom:20}} onError={e=>e.target.style.display="none"}/>
+              <h2 style={{color:"#fff",fontFamily:"'Cormorant Garamond',Georgia,serif",fontSize:26,fontWeight:400,margin:0}}>Connect to Database</h2>
+              <p style={{color:"rgba(255,255,255,.45)",fontSize:11,marginTop:6,letterSpacing:.5}}>One-time setup · Your credentials stay in this browser only</p>
+            </div>
+            <div style={{padding:"32px 36px"}}>
+              <p style={{fontSize:12,color:"#6B6B70",marginBottom:24,lineHeight:1.7}}>
+                Enter your Supabase credentials below. You only do this once — they're saved in your browser's local storage.
+                Get them from <strong style={{color:"#18181B"}}>supabase.com</strong> → your project → Settings → API.
+              </p>
+              <label style={{fontSize:9,letterSpacing:2.5,textTransform:"uppercase",color:"#B8B2A4",display:"block",marginBottom:7}}>Project URL</label>
+              <input className="field-input" style={inp} value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://xxxxxxxxxxxx.supabase.co"/>
+              <label style={{fontSize:9,letterSpacing:2.5,textTransform:"uppercase",color:"#B8B2A4",display:"block",marginBottom:7}}>Anon / Public Key</label>
+              <input className="field-input" style={inp} value={key} onChange={e=>setKey(e.target.value)} placeholder="eyJhbGciOi..."/>
+              {err && <div style={{color:"#C0392B",fontSize:11,marginBottom:14,display:"flex",gap:6,alignItems:"center"}}>{I.warn} {err}</div>}
+              <button className="btn-primary" onClick={test} disabled={testing} style={{width:"100%",padding:"14px",background:"#18181B",border:"none",borderRadius:4,color:"#fff",fontSize:10,fontWeight:700,letterSpacing:3,textTransform:"uppercase",cursor:testing?"not-allowed":"pointer",opacity:testing?.6:1}}>
+                {testing ? "Testing Connection..." : "Connect & Continue"}
+              </button>
+              <div style={{marginTop:20,padding:"14px 16px",background:"#FFFAED",border:"1.5px solid #E8D8A0",borderRadius:4}}>
+                <p style={{fontSize:10,color:"#8B6A14",lineHeight:1.7,margin:0}}>
+                  <strong>Before connecting:</strong> Make sure you've run the SQL setup in your Supabase SQL Editor.
+                  The full SQL script is included in the setup guide provided.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🔑  LOGIN SCREEN
+    // ═══════════════════════════════════════════════════════════════════════
+    function Login({onLogin}) {
+      const [who,setWho]=useState(null);
+      const [pin,setPin]=useState("");
+      const [show,setShow]=useState(false);
+      const [err,setErr]=useState("");
+      const [shake,setShake]=useState(false);
+
+      const attempt = () => {
+        if (!who) { setErr("Please select your name first."); return; }
+        if (pin===who.pin) { onLogin(who); }
+        else { setErr("Incorrect PIN. Try again."); setPin(""); setShake(true); setTimeout(()=>setShake(false),500); }
+      };
+
+      return (
+        <div style={{minHeight:"100vh",display:"flex",fontFamily:SANS}}>
+          <div style={{flex:1,background:C.charcoal,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:"56px 64px",position:"relative",overflow:"hidden"}}>
+            <div style={{position:"absolute",inset:0,opacity:.04,backgroundImage:"linear-gradient(rgba(196,151,58,1) 1px,transparent 1px),linear-gradient(90deg,rgba(196,151,58,1) 1px,transparent 1px)",backgroundSize:"40px 40px"}}/>
+            <div style={{position:"absolute",bottom:-80,right:-80,width:400,height:400,borderRadius:"50%",background:"radial-gradient(circle,rgba(196,151,58,.12) 0%,transparent 70%)"}}/>
+            <div className="fade-up" style={{position:"relative"}}>
+              <img src={LOGO} alt="AK Team" style={{height:80,display:"block",filter:"brightness(0) invert(1)"}} onError={e=>e.target.style.display="none"}/>
+              <div style={{width:56,height:2,background:"linear-gradient(90deg,#C4973A,transparent)",marginTop:20}}/>
+            </div>
+            <div className="fade-up" style={{position:"relative"}}>
+              <p style={{color:"rgba(255,255,255,.4)",fontSize:10,letterSpacing:4,textTransform:"uppercase",marginBottom:20}}>BROWN HARRIS STEVENS · NEW YORK</p>
+              <h1 style={{fontFamily:SERIF,fontSize:52,fontWeight:300,lineHeight:1.1,color:"#fff",margin:"0 0 24px",letterSpacing:-0.5}}>
+                AK Team<br/><em style={{color:C.gold,fontStyle:"italic",fontWeight:300}}>Sales Pipeline</em>
+              </h1>
+              <p style={{color:"rgba(255,255,255,.5)",fontSize:11,letterSpacing:3,textTransform:"uppercase"}}>Confidential Document &bull; 2026</p>
+            </div>
+            <p style={{color:"rgba(255,255,255,.18)",fontSize:9,letterSpacing:1,position:"relative"}}>Property of Anna Kahn &bull; Restricted Access &bull; Brown Harris Stevens</p>
+          </div>
+          <div style={{width:460,background:C.white,display:"flex",flexDirection:"column",justifyContent:"center",padding:"60px 52px",boxShadow:"-12px 0 60px rgba(0,0,0,.08)"}}>
+            <div className="fade-up">
+              <h2 style={{fontFamily:SERIF,fontSize:32,fontWeight:400,color:C.charcoal,marginBottom:6}}>Welcome back</h2>
+              <p style={{color:C.mid,fontSize:12,marginBottom:36,lineHeight:1.6}}>Select your name and enter your PIN to access the pipeline.</p>
+              <label style={{fontSize:9,letterSpacing:2.5,textTransform:"uppercase",color:C.light,display:"block",marginBottom:12}}>Select Your Name</label>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:28}}>
+                {USERS.map(u=>{
+                  const sel=who?.id===u.id;
+                  return (
+                    <button key={u.id} onClick={()=>{setWho(u);setErr("");setPin("");}} style={{padding:"12px 8px 10px",background:sel?C.charcoal:C.bg,border:`1.5px solid ${sel?C.charcoal:C.border}`,borderRadius:4,cursor:"pointer",textAlign:"center",transition:"all .18s",position:"relative"}}>
+                      {u.role==="admin"&&<span style={{position:"absolute",top:5,right:5,color:sel?C.gold:C.goldDark}}>{I.shield}</span>}
+                      <Avatar name={u.name} color={u.color} size={30}/>
+                      <div style={{marginTop:7,fontSize:10,color:sel?"#fff":C.dark,fontFamily:SANS,fontWeight:sel?600:400,lineHeight:1.2}}>{u.name.split(" ")[0]}</div>
+                      <div style={{fontSize:9,color:sel?"rgba(255,255,255,.5)":C.light}}>{u.name.split(" ").slice(1).join(" ")}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              <label style={{fontSize:9,letterSpacing:2.5,textTransform:"uppercase",color:C.light,display:"block",marginBottom:10}}>PIN Code</label>
+              <div style={{position:"relative",animation:shake?"shake .4s ease":"none",marginBottom:24}}>
+                <input className="field-input" type={show?"text":"password"} maxLength={4} value={pin}
+                  onChange={e=>{setPin(e.target.value);setErr("");}}
+                  onKeyDown={e=>e.key==="Enter"&&attempt()}
+                  placeholder="••••"
+                  style={{width:"100%",padding:"14px 48px 14px 18px",border:`1.5px solid ${err?C.red:C.border}`,borderRadius:4,fontSize:24,letterSpacing:14,fontFamily:MONO,color:C.charcoal,background:C.white,transition:"all .2s"}}/>
+                <button onClick={()=>setShow(!show)} style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:C.light,padding:4}}>{show?I.eyeOff:I.eye}</button>
+              </div>
+              {err&&<div style={{display:"flex",alignItems:"center",gap:6,color:C.red,fontSize:11,marginBottom:12}}>{I.warn} {err}</div>}
+              <button className="btn-primary" onClick={attempt} style={{width:"100%",padding:"15px",background:C.charcoal,border:"none",borderRadius:4,cursor:"pointer",color:"#fff",fontSize:10,fontWeight:600,letterSpacing:3,textTransform:"uppercase",marginBottom:24}}>
+                Access Pipeline
+              </button>
+              <div style={{paddingTop:20,borderTop:`1px solid ${C.border}`,textAlign:"center"}}>
+                <p style={{color:C.light,fontSize:9,letterSpacing:1}}>BROWN HARRIS STEVENS &bull; ANNA KAHN TEAM &bull; CONFIDENTIAL</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 📝  DEAL MODAL
+    // ═══════════════════════════════════════════════════════════════════════
+    function DealModal({deal, onSave, onClose, currentUser, saving}) {
+      const blank = {client:"",address:"",amount:"",type:"Sale",stage:"hot_buyer",agent:currentUser.role==="admin"?"anna":currentUser.id,notes:"",comments:[],important_date:"",important_date_note:"",created:today()};
+      const [f,setF] = useState(deal ? {...blank,...deal} : blank);
+      const [nc,setNc] = useState("");
+      const [cerr,setCerr] = useState(false);
+      const set = (k,v) => setF(p=>({...p,[k]:v}));
+
+      const save = () => { if (!f.client.trim()){setCerr(true);return;} onSave(f); };
+      const addC = () => {
+        if (!nc.trim()) return;
+        const c = {id:Date.now(),text:nc.trim(),author:currentUser.name,date:nowStr()};
+        set("comments",[...(f.comments||[]),c]);
+        setNc("");
+      };
+
+      const inp = {width:"100%",padding:"10px 13px",boxSizing:"border-box",border:`1.5px solid ${C.border}`,borderRadius:4,color:C.dark,fontSize:13,fontFamily:SANS,background:C.white,transition:"all .2s"};
+      const lb  = {fontSize:9,letterSpacing:2,textTransform:"uppercase",color:C.mid,display:"block",marginBottom:7,fontFamily:SANS};
+
+      return (
+        <div onClick={e=>e.target===e.currentTarget&&onClose()} style={{position:"fixed",inset:0,background:"rgba(24,24,27,.65)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:300,backdropFilter:"blur(6px)"}}>
+          <div className="fade-up" style={{width:600,maxHeight:"92vh",overflowY:"auto",background:C.white,borderRadius:6,boxShadow:"0 32px 80px rgba(0,0,0,.25)"}}>
+            <div style={{padding:"22px 28px",borderBottom:`1px solid ${C.border}`,background:C.charcoal,display:"flex",justifyContent:"space-between",alignItems:"center",borderRadius:"6px 6px 0 0"}}>
+              <div>
+                <h3 style={{fontFamily:SERIF,fontSize:22,fontWeight:400,color:"#fff",margin:0}}>{deal?"Edit Deal":"Add New Deal"}</h3>
+                <p style={{color:"rgba(255,255,255,.4)",fontSize:9,letterSpacing:2.5,textTransform:"uppercase",margin:"4px 0 0"}}>AK TEAM SALES PIPELINE 2026</p>
+              </div>
+              <button onClick={onClose} style={{background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",borderRadius:4,padding:8,cursor:"pointer",color:"#fff"}}>{I.close}</button>
+            </div>
+            <div style={{padding:"26px 28px"}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"16px 20px",marginBottom:18}}>
+                <div style={{gridColumn:"1/-1"}}>
+                  <label style={{...lb,color:cerr?C.red:C.mid}}>Client Name <span style={{color:C.red}}>*</span></label>
+                  <input className="field-input" style={{...inp,borderColor:cerr?C.red:C.border}} value={f.client} onChange={e=>{set("client",e.target.value);setCerr(false);}} placeholder="Full name or couple name"/>
+                  {cerr&&<div style={{display:"flex",alignItems:"center",gap:5,color:C.red,fontSize:11,marginTop:5}}>{I.warn} Client name is required.</div>}
+                </div>
+                <div style={{gridColumn:"1/-1"}}>
+                  <label style={lb}>Property Address</label>
+                  <input className="field-input" style={inp} value={f.address} onChange={e=>set("address",e.target.value)} placeholder="123 West 57th St, Apt 12B, New York, NY"/>
+                </div>
+                <div>
+                  <label style={lb}>Amount / Price</label>
+                  <input className="field-input" style={inp} type="number" value={f.amount} onChange={e=>set("amount",e.target.value)} placeholder="Leave blank = TBD"/>
+                </div>
+                <div>
+                  <label style={lb}>Transaction Type</label>
+                  <select className="field-input" style={{...inp,cursor:"pointer"}} value={f.type} onChange={e=>set("type",e.target.value)}>{TYPES.map(t=><option key={t}>{t}</option>)}</select>
+                </div>
+                <div>
+                  <label style={lb}>Pipeline Stage</label>
+                  <select className="field-input" style={{...inp,cursor:"pointer"}} value={f.stage} onChange={e=>set("stage",e.target.value)}>{STAGES.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select>
+                </div>
+                <div>
+                  <label style={lb}>Agent</label>
+                  <select className="field-input" style={{...inp,cursor:"pointer",opacity:currentUser.role!=="admin"?.55:1}} value={f.agent} onChange={e=>set("agent",e.target.value)} disabled={currentUser.role!=="admin"}>
+                    {AGENTS.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+                  </select>
+                  {currentUser.role!=="admin"&&<p style={{fontSize:10,color:C.light,margin:"4px 0 0"}}>Only admin can reassign</p>}
+                </div>
+                <div>
+                  <label style={lb}>Date</label>
+                  <input className="field-input" style={inp} type="date" value={f.created} onChange={e=>set("created",e.target.value)}/>
+                </div>
+              </div>
+
+              <div style={{marginBottom:18}}>
+                <label style={lb}>Notes / Status</label>
+                <textarea className="field-input" style={{...inp,minHeight:72,resize:"vertical",lineHeight:1.6}} value={f.notes} onChange={e=>set("notes",e.target.value)} placeholder="Current status, key terms, next steps..."/>
+              </div>
+
+              <div style={{background:"#FFFAED",border:"1.5px solid #E8D8A0",borderRadius:4,padding:"14px 16px",marginBottom:18}}>
+                <label style={{...lb,color:C.goldDark,marginBottom:12}}>Important Date / Deadline</label>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 2fr",gap:12}}>
+                  <div>
+                    <label style={{...lb,fontSize:8}}>Date</label>
+                    <input className="field-input" style={inp} type="date" value={f.important_date||""} onChange={e=>set("important_date",e.target.value)}/>
+                  </div>
+                  <div>
+                    <label style={{...lb,fontSize:8}}>Reminder Note</label>
+                    <input className="field-input" style={inp} value={f.important_date_note||""} onChange={e=>set("important_date_note",e.target.value)} placeholder="e.g. Board package deadline, closing date"/>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{marginBottom:22}}>
+                <label style={lb}>Process Comments</label>
+                {(f.comments||[]).map(c=>(
+                  <div key={c.id} style={{background:C.cream,border:`1px solid ${C.border}`,borderLeft:`3px solid ${C.gold}`,borderRadius:4,padding:"8px 12px",marginBottom:6,display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
+                    <div style={{flex:1}}>
+                      <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:3}}>
+                        <span style={{fontSize:10,fontWeight:600,color:C.dark}}>{c.author}</span>
+                        <span style={{fontSize:9,color:C.light}}>{c.date}</span>
+                      </div>
+                      <p style={{fontSize:11,color:C.dark,margin:0,lineHeight:1.6}}>{c.text}</p>
+                    </div>
+                    <button onClick={()=>set("comments",(f.comments||[]).filter(x=>x.id!==c.id))} style={{background:"none",border:"none",cursor:"pointer",color:C.light,padding:"2px 4px"}}>{I.trash}</button>
+                  </div>
+                ))}
+                <div style={{display:"flex",gap:8}}>
+                  <input className="field-input" style={{...inp,flex:1}} value={nc} onChange={e=>setNc(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addC()} placeholder="Add a process comment or note..."/>
+                  <button onClick={addC} style={{padding:"10px 16px",background:C.charcoal,border:"none",borderRadius:4,color:"#fff",cursor:"pointer",fontSize:11,letterSpacing:1,whiteSpace:"nowrap"}}>Add</button>
+                </div>
+              </div>
+
+              <div style={{display:"flex",gap:10}}>
+                <button className="btn-primary" onClick={save} disabled={saving} style={{flex:1,padding:"14px",background:C.charcoal,border:"none",borderRadius:4,cursor:saving?"not-allowed":"pointer",color:"#fff",fontSize:10,fontWeight:700,letterSpacing:3,textTransform:"uppercase",opacity:saving?.7:1}}>
+                  {saving ? "Saving..." : "Save Deal"}
+                </button>
+                <button onClick={onClose} style={{padding:"14px 22px",background:C.bg,border:`1.5px solid ${C.border}`,borderRadius:4,cursor:"pointer",color:C.mid,fontSize:11}}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🃏  DEAL CARD
+    // ═══════════════════════════════════════════════════════════════════════
+    function DealCard({deal, onEdit, onDelete, currentUser}) {
+      const [hov,setHov]=useState(false);
+      const st=STAGES.find(s=>s.id===deal.stage);
+      const ag=AGENTS.find(a=>a.id===deal.agent);
+      const canEdit=currentUser.role==="admin"||currentUser.id===deal.agent;
+      return (
+        <div className="deal-card" onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+          style={{background:hov?C.cream:C.white,border:`1.5px solid ${hov?C.gold:C.border}`,borderLeft:`4px solid ${st?.color||C.light}`,borderRadius:6,padding:"14px 15px",marginBottom:9,position:"relative"}}>
+          <div style={{display:"flex",gap:5,alignItems:"center",marginBottom:8,flexWrap:"wrap"}}>
+            <span style={{fontSize:9,letterSpacing:2,textTransform:"uppercase",background:C.cream,color:C.mid,border:`1px solid ${C.border}`,padding:"2px 8px",borderRadius:20,fontFamily:SANS,fontWeight:500}}>{deal.type}</span>
+            {deal.important_date&&<span style={{fontSize:9,color:C.goldDark,display:"flex",alignItems:"center",gap:3,fontWeight:500}}>{I.calendar} {deal.important_date}</span>}
+            {(deal.comments||[]).length>0&&<span style={{fontSize:9,color:C.mid,display:"flex",alignItems:"center",gap:2}}>{I.chat} {deal.comments.length}</span>}
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",gap:10}}>
+            <div style={{flex:1,minWidth:0}}>
+              <div className="deal-client" style={{fontFamily:SERIF,fontSize:17,fontWeight:600,color:C.charcoal,marginBottom:3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",lineHeight:1.2,transition:"color .2s"}}>{deal.client||"Unnamed Deal"}</div>
+              <div style={{fontSize:11,color:C.mid,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",marginBottom:deal.notes?6:0}}>{deal.address||"Address TBD"}</div>
+              {deal.notes&&<p style={{fontSize:10.5,color:C.light,margin:0,lineHeight:1.55,overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{deal.notes}</p>}
+            </div>
+            <div style={{textAlign:"right",flexShrink:0,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
+              <div className="deal-amount" style={{fontFamily:MONO,fontSize:15,fontWeight:700,color:C.goldDark,transition:"color .2s",letterSpacing:-0.3}}>{fmtMoney(deal.amount)}</div>
+              {ag&&<Avatar name={ag.name} color={ag.color} size={24}/>}
+              <div style={{fontSize:9,color:C.light}}>{deal.created}</div>
+            </div>
+          </div>
+          {hov&&canEdit&&(
+            <div style={{position:"absolute",top:10,right:10,display:"flex",gap:4}}>
+              <button onClick={()=>onEdit(deal)} style={{background:C.white,border:`1px solid ${C.border}`,borderRadius:4,padding:"5px 9px",cursor:"pointer",color:C.dark,boxShadow:"0 3px 10px rgba(0,0,0,.09)"}}>{I.edit}</button>
+              {currentUser.role==="admin"&&<button onClick={()=>onDelete(deal.id)} style={{background:"#FEF0F0",border:"1px solid #F0C8C8",borderRadius:4,padding:"5px 9px",cursor:"pointer",color:C.red,boxShadow:"0 3px 10px rgba(0,0,0,.09)"}}>{I.trash}</button>}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 📌  KANBAN
+    // ═══════════════════════════════════════════════════════════════════════
+    function Kanban({deals,onEdit,onDelete,currentUser}) {
+      return (
+        <div style={{display:"flex",gap:12,overflowX:"auto",padding:"8px 4px 20px"}}>
+          {STAGES.map(st=>{
+            const col=deals.filter(d=>d.stage===st.id);
+            const vol=col.reduce((s,d)=>s+(Number(d.amount)||0),0);
+            return (
+              <div key={st.id} className="stage-col" style={{minWidth:232,width:232,flexShrink:0}}>
+                <div className="col-header" style={{padding:"12px 14px 10px",background:C.white,border:`1.5px solid ${C.border}`,borderTop:`4px solid ${st.color}`,borderRadius:"6px 6px 0 0",transition:"background .25s"}}>
+                  <div style={{height:2,background:st.color,borderRadius:2,marginBottom:10,opacity:.3}}/>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
+                    <span className="col-title" style={{fontSize:11,fontWeight:600,color:C.dark,letterSpacing:.3,lineHeight:1.35,transition:"color .25s"}}>{st.label}</span>
+                    <span className="col-badge" style={{background:C.cream,color:C.mid,border:`1px solid ${C.border}`,fontSize:11,fontWeight:700,padding:"1px 8px",borderRadius:12,flexShrink:0,transition:"all .25s"}}>{col.length}</span>
+                  </div>
+                  <div className="col-vol" style={{fontFamily:SERIF,fontWeight:600,fontSize:vol>=1e6?20:16,color:C.goldDark,marginTop:6,lineHeight:1.1,letterSpacing:-0.3,transition:"color .25s",minHeight:22}}>
+                    {vol>0?(vol>=1e6?"$"+(vol/1e6).toFixed(2)+"M":"$"+vol.toLocaleString()):<span style={{fontSize:12,color:C.light,fontFamily:SANS,fontWeight:400}}>No volume yet</span>}
+                  </div>
+                </div>
+                <div style={{background:"rgba(240,235,226,.4)",border:`1.5px solid ${C.border}`,borderTop:"none",borderRadius:"0 0 6px 6px",padding:"8px 8px 4px",minHeight:80}}>
+                  {col.map(d=><DealCard key={d.id} deal={d} onEdit={onEdit} onDelete={onDelete} currentUser={currentUser}/>)}
+                  {col.length===0&&<div className="col-empty" style={{padding:"22px 12px",textAlign:"center",color:C.light,fontSize:11,border:`1.5px dashed ${C.border}`,borderRadius:4,transition:"all .25s"}}>No deals</div>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 📋  LIST VIEW
+    // ═══════════════════════════════════════════════════════════════════════
+    function ListView({deals,onEdit,onDelete,currentUser}) {
+      if (!deals.length) return <div style={{textAlign:"center",padding:"60px",color:C.mid,fontFamily:SANS}}>No deals match current filters.</div>;
+      return (
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontFamily:SANS}}>
+            <thead>
+              <tr style={{borderBottom:`2px solid ${C.charcoal}`}}>
+                {["Stage","Client","Amount","Agent","Type","Date","Notes",""].map((h,i)=>(
+                  <th key={i} style={{padding:"8px 14px",textAlign:"left",fontSize:9,letterSpacing:2.5,textTransform:"uppercase",color:C.charcoal,fontWeight:700,whiteSpace:"nowrap"}}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {deals.map((d,i)=>{
+                const st=STAGES.find(s=>s.id===d.stage);
+                const ag=AGENTS.find(a=>a.id===d.agent);
+                const canEdit=currentUser.role==="admin"||currentUser.id===d.agent;
+                return (
+                  <tr key={d.id} style={{borderBottom:`1px solid ${C.border}`,background:i%2===0?C.white:C.bg}}>
+                    <td style={{padding:"11px 14px"}}><div style={{display:"inline-flex",alignItems:"center",gap:6}}><div style={{width:3,height:18,background:st?.color,borderRadius:2,flexShrink:0}}/><span style={{fontSize:11,color:C.dark}}>{st?.label}</span></div></td>
+                    <td style={{padding:"11px 14px"}}><div style={{fontFamily:SERIF,fontSize:14,fontWeight:600,color:C.charcoal}}>{d.client}</div><div style={{fontSize:10,color:C.mid}}>{d.address}</div></td>
+                    <td style={{padding:"11px 14px",whiteSpace:"nowrap"}}><span style={{fontFamily:MONO,fontWeight:700,color:C.goldDark,fontSize:13}}>{fmtFull(Number(d.amount))}</span></td>
+                    <td style={{padding:"11px 14px"}}>{ag&&<div style={{display:"flex",alignItems:"center",gap:7}}><Avatar name={ag.name} color={ag.color} size={20}/><span style={{fontSize:11,color:C.dark}}>{ag.name.split(" ")[0]}</span></div>}</td>
+                    <td style={{padding:"11px 14px"}}><span style={{background:C.cream,color:C.mid,border:`1px solid ${C.border}`,padding:"2px 8px",borderRadius:2,fontSize:10}}>{d.type}</span></td>
+                    <td style={{padding:"11px 14px",color:C.light,fontSize:10,whiteSpace:"nowrap"}}>{d.created}</td>
+                    <td style={{padding:"11px 14px",maxWidth:180}}><p style={{fontSize:10,color:C.mid,margin:0,lineHeight:1.5,overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{d.notes}</p></td>
+                    <td style={{padding:"11px 14px"}}>{canEdit&&<div style={{display:"flex",gap:4}}><button onClick={()=>onEdit(d)} style={{background:C.cream,border:`1px solid ${C.border}`,borderRadius:3,padding:"5px 8px",cursor:"pointer",color:C.dark}}>{I.edit}</button>{currentUser.role==="admin"&&<button onClick={()=>onDelete(d.id)} style={{background:"#FEF0F0",border:"1px solid #F0C8C8",borderRadius:3,padding:"5px 8px",cursor:"pointer",color:C.red}}>{I.trash}</button>}</div>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 📊  ANALYTICS
+    // ═══════════════════════════════════════════════════════════════════════
+    function Analytics({deals}) {
+      const closed=deals.filter(d=>d.stage==="closed");
+      const tv=deals.reduce((s,d)=>s+(Number(d.amount)||0),0);
+      const cv=closed.reduce((s,d)=>s+(Number(d.amount)||0),0);
+      const maxV=Math.max(...AGENTS.map(a=>deals.filter(d=>d.agent===a.id).reduce((s,d)=>s+(Number(d.amount)||0),0)),1);
+      const Stat=({label,value,sub,accent})=>(
+        <div onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 8px 24px rgba(0,0,0,.08)";}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="";}}
+          style={{background:C.white,border:`1.5px solid ${C.border}`,borderTop:`3px solid ${accent}`,borderRadius:4,padding:"22px 24px",transition:"transform .2s,box-shadow .2s"}}>
+          <div style={{fontSize:9,letterSpacing:2.5,textTransform:"uppercase",color:C.mid,marginBottom:12}}>{label}</div>
+          <div style={{fontSize:26,fontWeight:700,fontFamily:MONO,color:accent,letterSpacing:-0.5}}>{value}</div>
+          {sub&&<div style={{fontSize:10,color:C.light,marginTop:6}}>{sub}</div>}
+        </div>
+      );
+      return (
+        <div style={{display:"flex",flexDirection:"column",gap:20}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}}>
+            <Stat label="Total Pipeline" value={tv>=1e6?"$"+(tv/1e6).toFixed(2)+"M":"$"+tv.toLocaleString()} sub={deals.length+" total deals"} accent={C.charcoal}/>
+            <Stat label="Closed Volume" value={"$"+(cv/1e6).toFixed(2)+"M"} sub={closed.length+" closed"} accent={C.green}/>
+            <Stat label="Active Deals" value={deals.filter(d=>d.stage!=="closed").length} sub="In pipeline" accent={C.goldDark}/>
+            <Stat label="Close Rate" value={deals.length?Math.round(closed.length/deals.length*100)+"%":"0%"} sub="Closed vs total" accent={C.orange}/>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+            <div style={{background:C.white,border:`1.5px solid ${C.border}`,borderRadius:4,padding:24}}>
+              <h4 style={{fontSize:9,letterSpacing:2.5,textTransform:"uppercase",color:C.mid,margin:"0 0 22px"}}>Agent Performance</h4>
+              {AGENTS.map(a=>{
+                const ad=deals.filter(d=>d.agent===a.id);
+                const av=ad.reduce((s,d)=>s+(Number(d.amount)||0),0);
+                const ac=ad.filter(d=>d.stage==="closed").length;
+                return (
+                  <div key={a.id} style={{marginBottom:18}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                      <div style={{display:"flex",alignItems:"center",gap:10}}><Avatar name={a.name} color={a.color} size={24}/><span style={{fontSize:12,color:C.dark}}>{a.name}</span></div>
+                      <div><span style={{fontSize:12,fontFamily:MONO,fontWeight:700,color:C.goldDark}}>{av>0?"$"+(av/1e6).toFixed(1)+"M":"—"}</span><span style={{fontSize:10,color:C.light,marginLeft:8}}>{ad.length}d / {ac} closed</span></div>
+                    </div>
+                    <div style={{background:C.cream,borderRadius:2,height:4,overflow:"hidden"}}><div className="perf-bar" style={{background:a.color,height:4,width:(av/maxV*100)+"%",borderRadius:2}}/></div>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{background:C.white,border:`1.5px solid ${C.border}`,borderRadius:4,padding:24}}>
+              <h4 style={{fontSize:9,letterSpacing:2.5,textTransform:"uppercase",color:C.mid,margin:"0 0 22px"}}>Pipeline by Stage</h4>
+              {STAGES.map(st=>{
+                const cnt=deals.filter(d=>d.stage===st.id).length;
+                if (!cnt) return null;
+                return (
+                  <div key={st.id} style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
+                    <div style={{width:3,height:32,background:st.color,borderRadius:2,flexShrink:0}}/>
+                    <div style={{flex:1}}>
+                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:11,color:C.dark}}>{st.label}</span><span style={{fontSize:11,fontWeight:700,color:C.charcoal}}>{cnt}</span></div>
+                      <div style={{background:C.cream,borderRadius:2,height:3}}><div style={{background:st.color,height:3,borderRadius:2,width:(cnt/deals.length*100)+"%",transition:"width 1s ease"}}/></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 📅  CALENDAR
+    // ═══════════════════════════════════════════════════════════════════════
+    function CalendarView({allDeals,onEdit}) {
+      const now=new Date();
+      const [month,setMonth]=useState(now.getMonth());
+      const [year,setYear]=useState(now.getFullYear());
+      const days=new Date(year,month+1,0).getDate();
+      const firstDay=new Date(year,month,1).getDay();
+      const monthName=new Date(year,month).toLocaleString("default",{month:"long"});
+      const todayStr=now.toISOString().slice(0,10);
+      const byDate={};
+      allDeals.forEach(d=>{
+        if(d.important_date){byDate[d.important_date]=byDate[d.important_date]||[];byDate[d.important_date].push({...d,_t:"deadline"});}
+        if(d.created){byDate[d.created]=byDate[d.created]||[];if(!byDate[d.created].find(x=>x.id===d.id))byDate[d.created].push({...d,_t:"created"});}
+      });
+      const prev=()=>month===0?(setMonth(11),setYear(y=>y-1)):setMonth(m=>m-1);
+      const next=()=>month===11?(setMonth(0),setYear(y=>y+1)):setMonth(m=>m+1);
+      return (
+        <div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
+            <h3 style={{fontFamily:SERIF,fontSize:26,fontWeight:300,color:C.charcoal,margin:0}}>{monthName} <span style={{color:C.gold}}>{year}</span></h3>
+            <div style={{display:"flex",gap:6}}>
+              {[{l:"‹",f:prev},{l:"Today",f:()=>{setMonth(now.getMonth());setYear(now.getFullYear());}},{l:"›",f:next}].map(b=>(
+                <button key={b.l} onClick={b.f} style={{background:C.white,border:`1.5px solid ${C.border}`,borderRadius:4,padding:"7px 14px",cursor:"pointer",color:C.dark,fontSize:11}}>{b.l}</button>
+              ))}
+            </div>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:4,marginBottom:4}}>
+            {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=><div key={d} style={{textAlign:"center",fontSize:9,letterSpacing:2,textTransform:"uppercase",color:C.mid,padding:"4px 0"}}>{d}</div>)}
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:4}}>
+            {Array.from({length:firstDay}).map((_,i)=><div key={"e"+i}/>)}
+            {Array.from({length:days}).map((_,i)=>{
+              const day=i+1;
+              const ds=`${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+              const dd=byDate[ds]||[];
+              const isToday=ds===todayStr;
+              return (
+                <div key={day} style={{minHeight:80,background:isToday?"#FFFAED":C.white,border:`1.5px solid ${isToday?C.gold:C.border}`,borderRadius:4,padding:"6px 8px"}}>
+                  <div style={{fontSize:11,fontWeight:isToday?700:400,color:isToday?C.goldDark:C.charcoal,marginBottom:4}}>{day}</div>
+                  {dd.slice(0,3).map((d,idx)=>(
+                    <div key={idx} onClick={()=>onEdit(d)} style={{fontSize:9,lineHeight:1.3,marginBottom:2,background:d._t==="deadline"?"#FFFAED":C.cream,border:`1px solid ${d._t==="deadline"?"#E8D8A0":C.border}`,borderRadius:2,padding:"2px 5px",color:d._t==="deadline"?C.goldDark:C.dark,cursor:"pointer",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                      {d._t==="deadline"?"! ":""}{d.client?.split(" ")[0]}
+                    </div>
+                  ))}
+                  {dd.length>3&&<div style={{fontSize:8,color:C.mid}}>+{dd.length-3}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🖨  PRINT LAYOUT
+    // ═══════════════════════════════════════════════════════════════════════
+    function PrintLayout({deals}) {
+      const t=new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
+      return (
+        <div style={{fontFamily:SANS,color:"#000",padding:"20px 24px",background:"#fff",fontSize:11}}>
+          <div style={{borderBottom:"2px solid #000",paddingBottom:12,marginBottom:20,display:"flex",justifyContent:"space-between",alignItems:"flex-end"}}>
+            <div><div style={{fontSize:20,fontFamily:SERIF,fontWeight:600,marginBottom:2}}>AK TEAM SALES PIPELINE 2026</div><div style={{fontSize:10,letterSpacing:2,textTransform:"uppercase",color:"#555"}}>Confidential — Property of Anna Kahn — Brown Harris Stevens</div></div>
+            <div style={{textAlign:"right",fontSize:10,color:"#555"}}><div style={{fontWeight:700}}>Brown Harris Stevens</div><div>Printed: {t}</div><div>{deals.length} deals</div></div>
+          </div>
+          {STAGES.map(st=>{
+            const col=deals.filter(d=>d.stage===st.id);
+            if (!col.length) return null;
+            const vol=col.reduce((s,d)=>s+(Number(d.amount)||0),0);
+            return (
+              <div key={st.id} style={{marginBottom:22,pageBreakInside:"avoid"}}>
+                <div style={{background:"#f5f5f5",padding:"6px 10px",marginBottom:6,borderLeft:`4px solid ${st.color}`,display:"flex",justifyContent:"space-between"}}>
+                  <span style={{fontWeight:700,fontSize:11,textTransform:"uppercase",letterSpacing:1}}>{st.label}</span>
+                  <span style={{fontSize:10}}>{col.length} deal(s) · ${vol.toLocaleString()}</span>
+                </div>
+                <table style={{width:"100%",borderCollapse:"collapse",fontSize:10}}>
+                  <thead><tr style={{borderBottom:"1px solid #ccc"}}>{["Deal Name","Address","Amount","Type","Agent","Date","Notes"].map(h=><th key={h} style={{padding:"4px 8px",textAlign:"left",fontSize:9,textTransform:"uppercase",letterSpacing:1}}>{h}</th>)}</tr></thead>
+                  <tbody>{col.map((d,i)=>{const ag=AGENTS.find(a=>a.id===d.agent);return(<tr key={d.id} style={{borderBottom:"1px solid #eee",background:i%2?"#fafafa":"#fff"}}><td style={{padding:"5px 8px",fontWeight:600}}>{d.client}</td><td style={{padding:"5px 8px"}}>{d.address}</td><td style={{padding:"5px 8px",fontWeight:700}}>{fmtFull(Number(d.amount))}</td><td style={{padding:"5px 8px"}}>{d.type}</td><td style={{padding:"5px 8px"}}>{ag?.name||"—"}</td><td style={{padding:"5px 8px"}}>{d.created}</td><td style={{padding:"5px 8px",maxWidth:160}}>{d.notes}</td></tr>);})}</tbody>
+                </table>
+              </div>
+            );
+          })}
+          <div style={{borderTop:"1px solid #ccc",paddingTop:10,fontSize:9,color:"#888",textAlign:"center"}}>AK Team Sales Pipeline 2026 — Confidential — {t}</div>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🏠  MAIN APP  — all Supabase logic lives here
+    // ═══════════════════════════════════════════════════════════════════════
+    function App() {
+      // ── State ────────────────────────────────────────────────────────────
+      const [creds,   setCreds]  = useState(() => { try { return JSON.parse(localStorage.getItem("ak_creds")||"null"); } catch{return null;} });
+      const [user,    setUser]   = useState(null);
+      const [view,    setView]   = useState("kanban");
+      const [deals,   setDeals]  = useState([]);
+      const [modal,   setModal]  = useState(null);
+      const [saving,  setSaving] = useState(false);
+      const [loading, setLoading]= useState(false);
+      const [syncing, setSyncing]= useState(false);
+      const [lastSync,setLastSync]= useState(null);
+      const [toast,   setToast]  = useState(null);
+      const [search,  setSearch] = useState("");
+      const [fAgent,  setFA]     = useState("all");
+      const [fType,   setFT]     = useState("all");
+      const [fStage,  setFS]     = useState("all");
+      const [printMode,setPrint] = useState(false);
+      const subRef = useRef(null);
+
+      const showToast = (msg, type="info") => setToast({msg,type,id:Date.now()});
+
+      // ── Supabase helpers ─────────────────────────────────────────────────
+      const getClient = () => {
+        if (!creds) return null;
+        if (!sb) sb = supabase.createClient(creds.url, creds.key);
+        return sb;
+      };
+
+      // Parse JSON columns safely
+      const parseDeal = raw => ({
+        ...raw,
+        amount:   Number(raw.amount)||0,
+        comments: (() => { try { return typeof raw.comments==="string" ? JSON.parse(raw.comments) : (raw.comments||[]); } catch{return [];} })(),
+      });
+
+      // ── Load all deals from Supabase ────────────────────────────────────
+      const loadDeals = useCallback(async () => {
+        const db = getClient();
+        if (!db) return;
+        setLoading(true);
+        try {
+          const {data, error} = await db.from("deals").select("*").order("created_at", {ascending:false});
+          if (error) throw error;
+          setDeals((data||[]).map(parseDeal));
+          setLastSync(new Date());
+        } catch(e) {
+          showToast("Could not load deals: "+e.message, "error");
+        }
+        setLoading(false);
+      }, [creds]);
+
+      // ── Real-time subscription ─────────────────────────────────────────
+      useEffect(() => {
+        if (!creds || !user) return;
+        loadDeals();
+        const db = getClient();
+        // Subscribe to all changes on deals table
+        subRef.current = db
+          .channel("deals-realtime")
+          .on("postgres_changes", {event:"*", schema:"public", table:"deals"}, payload => {
+            setSyncing(true);
+            setTimeout(()=>setSyncing(false), 1200);
+            if (payload.eventType === "INSERT") {
+              setDeals(prev => [parseDeal(payload.new), ...prev.filter(d=>d.id!==payload.new.id)]);
+            } else if (payload.eventType === "UPDATE") {
+              setDeals(prev => prev.map(d => d.id===payload.new.id ? parseDeal(payload.new) : d));
+            } else if (payload.eventType === "DELETE") {
+              setDeals(prev => prev.filter(d => d.id!==payload.old.id));
+            }
+          })
+          .subscribe();
+        return () => { if(subRef.current) db.removeChannel(subRef.current); };
+      }, [creds, user]);
+
+      // ── Save deal (insert or update) ────────────────────────────────────
+      const saveDeal = async (form) => {
+        const db = getClient();
+        if (!db) return;
+        setSaving(true);
+        const payload = {
+          client:              form.client.trim(),
+          address:             form.address||"",
+          amount:              Number(form.amount)||0,
+          type:                form.type,
+          stage:               form.stage,
+          agent:               form.agent,
+          notes:               form.notes||"",
+          comments:            JSON.stringify(form.comments||[]),
+          important_date:      form.important_date||null,
+          important_date_note: form.important_date_note||"",
+          created:             form.created||today(),
+        };
+        try {
+          if (form.id) {
+            const {error} = await db.from("deals").update(payload).eq("id", form.id);
+            if (error) throw error;
+            showToast("Deal updated successfully", "success");
+          } else {
+            const {error} = await db.from("deals").insert(payload);
+            if (error) throw error;
+            showToast("Deal added to pipeline", "success");
+          }
+          setModal(null);
+        } catch(e) {
+          showToast("Save failed: "+e.message, "error");
+        }
+        setSaving(false);
+      };
+
+      // ── Delete deal ─────────────────────────────────────────────────────
+      const deleteDeal = async (id) => {
+        if (!window.confirm("Remove this deal from the pipeline?")) return;
+        const db = getClient();
+        if (!db) return;
+        try {
+          const {error} = await db.from("deals").delete().eq("id", id);
+          if (error) throw error;
+          showToast("Deal removed", "info");
+        } catch(e) {
+          showToast("Delete failed: "+e.message, "error");
+        }
+      };
+
+      // ── Credentials setup ────────────────────────────────────────────────
+      const handleSetupDone = (url, key) => {
+        const c = {url, key};
+        localStorage.setItem("ak_creds", JSON.stringify(c));
+        sb = supabase.createClient(url, key);
+        setCreds(c);
+        showToast("Connected to database!", "success");
+      };
+
+      // ── Routing ──────────────────────────────────────────────────────────
+      if (!creds) return <SetupScreen onDone={handleSetupDone}/>;
+      if (!user)  return <Login onLogin={setUser}/>;
+
+      // ── Filtered deals ────────────────────────────────────────────────
+      const filtered = deals.filter(d => {
+        if (search && !d.client?.toLowerCase().includes(search.toLowerCase()) && !d.address?.toLowerCase().includes(search.toLowerCase())) return false;
+        if (fAgent!=="all" && d.agent!==fAgent) return false;
+        if (fType!=="all"  && d.type!==fType)  return false;
+        if (fStage!=="all" && d.stage!==fStage) return false;
+        return true;
+      });
+
+      // ── Print preview ─────────────────────────────────────────────────
+      if (printMode) return (
+        <div>
+          <div className="no-print" style={{position:"fixed",top:0,left:0,right:0,zIndex:999,background:C.charcoal,padding:"12px 24px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+            <span style={{color:"#fff",fontFamily:SANS,fontSize:12}}>Print Preview — {filtered.length} deal{filtered.length!==1?"s":""}</span>
+            <div style={{display:"flex",gap:10}}>
+              <button className="btn-primary" onClick={()=>window.print()} style={{background:C.gold,border:"none",borderRadius:4,padding:"9px 22px",color:"#fff",cursor:"pointer",fontSize:10,fontWeight:700,letterSpacing:2}}>Print / Save PDF</button>
+              <button onClick={()=>setPrint(false)} style={{background:"transparent",border:"1px solid rgba(255,255,255,.25)",borderRadius:4,padding:"9px 18px",color:"#fff",cursor:"pointer",fontSize:11}}>Close Preview</button>
+            </div>
+          </div>
+          <div style={{paddingTop:52}}><PrintLayout deals={filtered}/></div>
+        </div>
+      );
+
+      const totalVol = filtered.reduce((s,d)=>s+(Number(d.amount)||0),0);
+      const sel = {background:C.white,border:`1.5px solid ${C.border}`,borderRadius:3,color:C.dark,padding:"7px 10px",fontSize:10,outline:"none",cursor:"pointer",fontFamily:SANS};
+      const NavBtn = ({v,icon,label}) => (
+        <button className="nav-btn" onClick={()=>setView(v)} style={{display:"flex",alignItems:"center",gap:7,padding:"8px 15px",borderRadius:3,cursor:"pointer",background:view===v?"rgba(255,255,255,.12)":"transparent",border:view===v?"1px solid rgba(255,255,255,.2)":"1px solid transparent",color:view===v?"#fff":"rgba(255,255,255,.55)",fontSize:10,letterSpacing:1}}>
+          {icon} {label}
+        </button>
+      );
+
+      return (
+        <div style={{minHeight:"100vh",background:C.bg}}>
+          {/* HEADER */}
+          <header className="no-print" style={{background:C.charcoal,position:"sticky",top:0,zIndex:100,boxShadow:"0 2px 20px rgba(0,0,0,.15)"}}>
+            <div style={{display:"flex",alignItems:"center",padding:"0 24px",height:64,gap:12,borderBottom:"1px solid rgba(255,255,255,.07)"}}>
+              <div style={{display:"flex",alignItems:"center",gap:14,marginRight:6,flexShrink:0}}>
+                <img src={LOGO} alt="AK Team" style={{height:36,filter:"brightness(0) invert(1)"}} onError={e=>e.target.style.display="none"}/>
+                <div style={{width:1,height:28,background:"rgba(196,151,58,.4)"}}/>
+                <div>
+                  <div style={{color:"#fff",fontSize:13,fontFamily:SERIF,fontWeight:400,letterSpacing:.5,lineHeight:1.2}}>Sales Pipeline</div>
+                  <div style={{color:C.gold,fontSize:9,letterSpacing:3,textTransform:"uppercase"}}>2026</div>
+                </div>
+              </div>
+              <nav style={{display:"flex",gap:2}}>
+                <NavBtn v="kanban" icon={I.kanban} label="Kanban"/>
+                <NavBtn v="list" icon={I.list} label="List"/>
+                <NavBtn v="analytics" icon={I.chart} label="Analytics"/>
+                <NavBtn v="calendar" icon={I.calendar} label="Calendar"/>
+              </nav>
+              <div style={{flex:1}}/>
+              <div style={{position:"relative",width:200}}>
+                <span style={{position:"absolute",left:10,top:"50%",transform:"translateY(-50%)",color:"rgba(255,255,255,.35)",pointerEvents:"none"}}>{I.search}</span>
+                <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..." style={{...sel,width:"100%",paddingLeft:30,boxSizing:"border-box",background:"rgba(255,255,255,.08)",border:"1.5px solid rgba(255,255,255,.1)",color:"#fff"}}/>
+              </div>
+              <select value={fAgent} onChange={e=>setFA(e.target.value)} style={sel}><option value="all">All Agents</option>{AGENTS.map(a=><option key={a.id} value={a.id}>{a.name.split(" ")[0]}</option>)}</select>
+              <select value={fType} onChange={e=>setFT(e.target.value)} style={sel}><option value="all">All Types</option>{TYPES.map(t=><option key={t}>{t}</option>)}</select>
+              <select value={fStage} onChange={e=>setFS(e.target.value)} style={sel}><option value="all">All Stages</option>{STAGES.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select>
+              <button onClick={()=>setPrint(true)} style={{display:"flex",alignItems:"center",gap:6,background:"transparent",border:"1px solid rgba(196,151,58,.45)",borderRadius:3,padding:"8px 13px",cursor:"pointer",color:C.gold,fontSize:10,letterSpacing:1,flexShrink:0}}>{I.print} Print</button>
+              <button className="btn-primary" onClick={()=>setModal("new")} style={{display:"flex",alignItems:"center",gap:7,background:C.gold,border:"none",borderRadius:3,padding:"9px 18px",cursor:"pointer",flexShrink:0,color:C.charcoal,fontSize:10,fontWeight:700,letterSpacing:2,textTransform:"uppercase"}}>{I.plus} New Deal</button>
+              <div style={{display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
+                <div style={{background:"rgba(255,255,255,.07)",border:"1px solid rgba(255,255,255,.1)",borderRadius:3,padding:"5px 11px 5px 7px",display:"flex",alignItems:"center",gap:9}}>
+                  <Avatar name={user.name} color={user.color} size={26}/>
+                  <div>
+                    <div style={{color:"rgba(255,255,255,.85)",fontSize:11}}>{user.name.split(" ")[0]}</div>
+                    {user.role==="admin"&&<div style={{display:"flex",alignItems:"center",gap:3,color:C.gold,fontSize:8,letterSpacing:1.5}}>{I.shield} ADMIN</div>}
+                  </div>
+                </div>
+                <button onClick={()=>{setUser(null);setDeals([]);}} title="Sign out" style={{background:"none",border:"none",cursor:"pointer",color:"rgba(255,255,255,.4)",padding:5}}>{I.logout}</button>
+              </div>
+            </div>
+            {/* Sub bar */}
+            <div style={{padding:"0 24px",height:40,display:"flex",alignItems:"center",justifyContent:"space-between",background:"rgba(0,0,0,.2)"}}>
+              <div style={{display:"flex",alignItems:"center",gap:16}}>
+                <span style={{fontFamily:SERIF,fontSize:14,fontWeight:300,color:"rgba(255,255,255,.65)",letterSpacing:.5}}>
+                  AK Team Sales Pipeline <em style={{color:C.gold}}>2026</em>
+                </span>
+                <span style={{color:"rgba(255,255,255,.2)"}}>|</span>
+                <span style={{color:"rgba(255,255,255,.35)",fontSize:9,letterSpacing:1.5}}>CONFIDENTIAL · ANNA KAHN · BROWN HARRIS STEVENS</span>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:16}}>
+                {/* Sync indicator */}
+                {loading ? (
+                  <span style={{color:"rgba(255,255,255,.4)",fontSize:10,display:"flex",alignItems:"center",gap:5}}>
+                    <svg className="spinner" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.gold} strokeWidth="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                    Loading...
+                  </span>
+                ) : syncing ? (
+                  <span style={{color:C.gold,fontSize:10,display:"flex",alignItems:"center",gap:5}}>
+                    <div className="sync-dot"/>Syncing...
+                  </span>
+                ) : lastSync ? (
+                  <span style={{color:"rgba(255,255,255,.3)",fontSize:9,display:"flex",alignItems:"center",gap:5}} title={`Last synced: ${lastSync.toLocaleTimeString()}`}>
+                    {I.cloud} Live
+                  </span>
+                ) : null}
+                <span style={{color:"rgba(255,255,255,.4)",fontSize:10}}>
+                  {filtered.length} deal{filtered.length!==1?"s":""}
+                  {totalVol>0&&<span style={{color:C.gold,marginLeft:8,fontFamily:MONO,fontWeight:700}}>${(totalVol/1e6).toFixed(2)}M</span>}
+                </span>
+                {user.role!=="admin"&&(
+                  <a href={`mailto:thiagooleaplaceres@gmail.com?subject=Pipeline%20Question%20from%20${encodeURIComponent(user.name)}`}
+                    style={{display:"flex",alignItems:"center",gap:6,background:"rgba(196,151,58,.12)",border:"1px solid rgba(196,151,58,.3)",borderRadius:3,padding:"5px 12px",color:C.gold,textDecoration:"none",fontSize:9,letterSpacing:1.5}}>
+                    {I.mail} CONTACT ADMIN
+                  </a>
+                )}
+                {user.role==="admin"&&(
+                  <button onClick={()=>{localStorage.removeItem("ak_creds");sb=null;setCreds(null);setUser(null);}} title="Reset database connection" style={{background:"none",border:"1px solid rgba(255,255,255,.1)",borderRadius:3,padding:"4px 10px",cursor:"pointer",color:"rgba(255,255,255,.3)",fontSize:9,letterSpacing:1}}>
+                    Reset DB
+                  </button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {/* MAIN */}
+          <main style={{padding:"20px 24px"}}>
+            {deals.length===0&&!loading&&view!=="analytics"&&view!=="calendar"&&(
+              <div className="fade-up" style={{background:C.white,border:`2px dashed ${C.border}`,borderRadius:6,padding:"70px 40px",textAlign:"center",marginBottom:20}}>
+                <div className="empty-icon" style={{width:56,height:56,borderRadius:"50%",background:C.cream,border:`2px solid ${C.border}`,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px",color:C.mid}}>{I.plus}</div>
+                <h3 style={{fontFamily:SERIF,fontSize:28,fontWeight:300,color:C.charcoal,marginBottom:10}}>Pipeline is Empty</h3>
+                <p style={{color:C.mid,fontSize:12,margin:"0 auto 28px",maxWidth:360,lineHeight:1.7}}>Click "New Deal" to add your first deal. It will instantly appear for all team members.</p>
+                <button className="btn-primary" onClick={()=>setModal("new")} style={{display:"inline-flex",alignItems:"center",gap:9,background:C.charcoal,border:"none",borderRadius:4,padding:"13px 30px",color:"#fff",cursor:"pointer",fontSize:10,fontWeight:700,letterSpacing:3,textTransform:"uppercase"}}>{I.plus} Add First Deal</button>
+              </div>
+            )}
+            {view==="kanban"&&<Kanban deals={filtered} onEdit={setModal} onDelete={deleteDeal} currentUser={user}/>}
+            {view==="list"&&<ListView deals={filtered} onEdit={setModal} onDelete={deleteDeal} currentUser={user}/>}
+            {view==="analytics"&&<Analytics deals={filtered}/>}
+            {view==="calendar"&&<CalendarView allDeals={deals} onEdit={setModal} currentUser={user}/>}
+          </main>
+
+          {/* FOOTER */}
+          <footer className="no-print" style={{borderTop:`1px solid ${C.border}`,background:C.white,padding:"14px 24px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+            <div style={{display:"flex",alignItems:"center",gap:12}}>
+              <img src={LOGO} alt="AK" style={{height:22,opacity:.5}}/>
+              <span style={{fontSize:10,color:C.light}}>Confidential — Anna Kahn Team at Brown Harris Stevens</span>
+            </div>
+            <a href={"mailto:thiagooleaplaceres@gmail.com"} style={{display:"flex",alignItems:"center",gap:6,color:C.mid,textDecoration:"none",fontSize:10}}>{I.mail} thiagooleaplaceres@gmail.com</a>
+          </footer>
+
+          {/* MODAL */}
+          {modal&&<DealModal deal={modal==="new"?null:modal} onSave={saveDeal} onClose={()=>setModal(null)} currentUser={user} saving={saving}/>}
+
+          {/* TOAST */}
+          {toast&&<Toast key={toast.id} msg={toast.msg} type={toast.type} onDone={()=>setToast(null)}/>}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+  </script>
+</body>
+</html>
